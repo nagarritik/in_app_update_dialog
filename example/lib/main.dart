@@ -1,63 +1,62 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:in_app_update_dialog/in_app_update_dialog.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(MyApp());
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  Widget build(BuildContext context) {
+    return MaterialApp(home: Home());
+  }
 }
 
-class _MyAppState extends State<MyApp> {
-  String _platformVersion = 'Unknown';
-  final _inAppUpdateDialogPlugin = InAppUpdateDialog();
+class Home extends StatefulWidget {
+  const Home({super.key});
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  InAppUpdateDialog inAppUpdateDialog = InAppUpdateDialog();
 
   @override
   void initState() {
+    checkAndStartUpdate();
     super.initState();
-    initPlatformState();
   }
 
-  // Platform messages are asynchronous, so we initialize in an async method.
-  Future<void> initPlatformState() async {
-    String platformVersion;
-    // Platform messages may fail, so we use a try/catch PlatformException.
-    // We also handle the message potentially returning null.
-    try {
-      platformVersion =
-          await _inAppUpdateDialogPlugin.getPlatformVersion() ?? 'Unknown platform version';
-    } on PlatformException {
-      platformVersion = 'Failed to get platform version.';
+  Future<void> checkAndStartUpdate() async {
+    final updateInfo = await inAppUpdateDialog.checkForUpdate();
+
+    if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
+      if (updateInfo.immediateUpdateAllowed) {
+        await inAppUpdateDialog.startUpdate(AppUpdateType.immediate);
+      }
+      if (updateInfo.flexibleUpdateAllowed) {
+        inAppUpdateDialog.observeInstallState().listen((state) {
+          if (kDebugMode) {
+            print(
+              "Downloaded: ${state.bytesDownloaded} / ${state.totalBytesToDownload}",
+            );
+          }
+
+          if (state.installStatus == InstallStatus.downloaded) {
+            inAppUpdateDialog.completeUpdate();
+          }
+        });
+        await inAppUpdateDialog.startUpdate(AppUpdateType.flexible);
+      }
     }
-
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) return;
-
-    setState(() {
-      _platformVersion = platformVersion;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Plugin example app'),
-        ),
-        body: Center(
-          child: Text('Running on: $_platformVersion\n'),
-        ),
-      ),
-    );
+    return Scaffold();
   }
 }
