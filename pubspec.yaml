@@ -1,6 +1,6 @@
 name: in_app_update_dialog
 description: "A Flutter plugin for handling Android In-App Updates. Supports Flexible and Immediate update flows with granular control and callbacks."
-version: 0.0.1
+version: 1.0.0
 repository: https://github.com/nagarritik/in_app_update_dialog
 
 environment:
